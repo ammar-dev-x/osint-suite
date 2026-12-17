@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Photo Metadata Graph (Sample)</title>
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #1a1a1a;
+      color: #f3f4f6;
+      font-family: system-ui, -apple-system, sans-serif;
+      overflow: hidden;
+    }
+    #mynetwork {
+      width: 100%;
+      height: 520px;
+    }
+    .tag {
+      position: fixed;
+      top: 10px;
+      left: 10px;
+      z-index: 10;
+      background: rgba(18, 18, 18, 0.85);
+      border: 1px solid #333;
+      color: #f59e0b;
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body>
+  <div class="tag">Sample Output • photo_results.html</div>
+  <div id="mynetwork"></div>
+
+  <script>
+    const nodes = new vis.DataSet([
+      { id: 1, label: "Image", size: 26, color: "#38bdf8", font: { color: "#ffffff", size: 15 } },
+      { id: 2, label: "Sample Make", size: 18, color: "#f59e0b", font: { color: "#ffffff" } },
+      { id: 3, label: "Sample Model", size: 18, color: "#f59e0b", font: { color: "#ffffff" } },
+      { id: 4, label: "2026:12:17 13:00:00", size: 18, color: "#f59e0b", font: { color: "#ffffff" } },
+      { id: 5, label: "Camera OS", size: 18, color: "#f59e0b", font: { color: "#ffffff" } }
+    ]);
+
+    const edges = new vis.DataSet([
+      { from: 1, to: 2, label: "Make", color: { color: "#6b7280" }, font: { color: "#9ca3af", size: 11 } },
+      { from: 1, to: 3, label: "Model", color: { color: "#6b7280" }, font: { color: "#9ca3af", size: 11 } },
+      { from: 1, to: 4, label: "DateTimeOriginal", color: { color: "#6b7280" }, font: { color: "#9ca3af", size: 11 } },
+      { from: 1, to: 5, label: "Software", color: { color: "#6b7280" }, font: { color: "#9ca3af", size: 11 } }
+    ]);
+
+    new vis.Network(
+      document.getElementById("mynetwork"),
+      { nodes, edges },
+      {
+        physics: { stabilization: true, barnesHut: { gravitationalConstant: -3000 } },
+        interaction: { dragNodes: true, zoomView: true }
+      }
+    );
+  </script>
+</body>
+</html>
