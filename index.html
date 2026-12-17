@@ -1,88 +1,310 @@
-import sys
-import asyncio
-import aiohttp
-import networkx as nx
-from pyvis.network import Network
-from PIL import Image
-from PIL.ExifTags import TAGS, GPSTAGS
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Defensive OSINT Suite | Modular Toolkit for Termux</title>
+  <style>
+    :root {
+      --bg: #121212;
+      --surface: #1a1a1a;
+      --surface-2: #222222;
+      --border: #2e2e2e;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --ok: #22c55e;
+    }
 
-# --- 1. Email Recon ---
-CHECK_SERVICES = {
-    "Imgur": "https://imgur.com/signin/check_email",
-    "Adobe": "https://auth.services.adobe.com/signin/v2/users",
-    "Pinterest": "https://www.pinterest.com/_ng_l/v3/login/handshake/"
-}
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-async def check_email_site(session, site, url, email, G):
-    headers = {"User-Agent": "Mozilla/5.0"}
-    try:
-        async with session.post(url, data={"email": email}, headers=headers, timeout=5) as resp:
-            if resp.status in [200, 400]:
-                print(f"[+] Match found on {site}")
-                G.add_node(site, group="Service")
-                G.add_edge(email, site, label="Associated")
-    except Exception:
-        pass
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px 64px;
+    }
 
-async def email_recon():
-    email = input("\nEnter Target Email: ").strip()
-    G = nx.Graph()
-    G.add_node(email, group="Target", size=30)
-    print(f"[*] Scanning {email}...")
-    
-    async with aiohttp.ClientSession() as session:
-        tasks = [check_email_site(session, site, url, email, G) for site, url in CHECK_SERVICES.items()]
-        await asyncio.gather(*tasks)
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+    }
 
-    net = Network(height="750px", width="100%", bgcolor="#1a1a1a", font_color="white", cdn_resources='remote')
-    net.from_nx(G)
-    net.save_graph("email_results.html")
-    print("[✔] Saved to email_results.html")
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      margin-bottom: 24px;
+    }
 
-# --- 2. Photo Forensics ---
-def photo_recon():
-    path = input("\nEnter Image Path: ").strip()
-    try:
-        img = Image.open(path)
-        exif = img._getexif()
-        if not exif:
-            print("[-] No EXIF metadata found.")
-            return
-        
-        G = nx.Graph()
-        G.add_node("Image", title=path, size=30)
-        data = {TAGS.get(k, k): v for k, v in exif.items()}
-        
-        for k in ['Make', 'Model', 'DateTimeOriginal', 'Software']:
-            if k in data:
-                val = str(data[k])
-                print(f"[+] {k}: {val}")
-                G.add_node(val, group="Metadata")
-                G.add_edge("Image", val, label=k)
+    .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
 
-        net = Network(height="750px", width="100%", bgcolor="#1a1a1a", font_color="white", cdn_resources='remote')
-        net.from_nx(G)
-        net.save_graph("photo_results.html")
-        print("[✔] Saved to photo_results.html")
-    except Exception as e:
-        print(f"[-] Error: {e}")
+    h1 {
+      font-size: 1.9rem;
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
 
-# --- Main Menu ---
-def main():
-    print("="*30)
-    print("   Defensive OSINT Suite   ")
-    print("="*30)
-    print("1. Email Reconnaissance")
-    print("2. Photo Metadata Analyzer")
-    print("3. Exit")
-    
-    choice = input("\nSelect Option (1-3): ").strip()
-    if choice == '1':
-        asyncio.run(email_recon())
-    elif choice == '2':
-        photo_recon()
-    else:
-        sys.exit()
+    .subtitle {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-bottom: 18px;
+    }
 
-if __name__ == "__main__":
-    main()
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-block;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--text);
+      background: var(--surface-2);
+      transition: 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #09121a;
+      border-color: var(--accent);
+    }
+
+    .btn.primary:hover {
+      opacity: 0.92;
+      color: #09121a;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 10px;
+      color: var(--accent);
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.94rem;
+      margin-bottom: 12px;
+    }
+
+    ul.clean {
+      list-style: none;
+      color: var(--text);
+      font-size: 0.92rem;
+    }
+
+    ul.clean li {
+      padding: 4px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    ul.clean li:last-child {
+      border-bottom: none;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      background: var(--surface-2);
+      color: #e5e7eb;
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+    }
+
+    pre {
+      background: #0d0d0d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      overflow-x: auto;
+      font-size: 0.86rem;
+      color: #d1d5db;
+      margin-top: 8px;
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      margin-bottom: 12px;
+    }
+
+    .viewer-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    iframe {
+      width: 100%;
+      height: 520px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #1a1a1a;
+    }
+
+    .note {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      margin-right: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge"><span class="status-dot"></span>Defensive OSINT Suite • Termux CLI</div>
+      <h1>Defensive OSINT Suite</h1>
+      <p class="subtitle">
+        A modular Python OSINT toolkit for Termux featuring asynchronous email reconnaissance,
+        EXIF photo metadata extraction, and interactive relationship graphs via PyVis.
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/ammar-dev-x/osint-suite" target="_blank" rel="noopener">
+          View Repository on GitHub
+        </a>
+        <a class="btn" href="#outputs">Graph Outputs</a>
+        <a class="btn" href="#usage">Termux Usage</a>
+      </div>
+    </header>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. Email Reconnaissance</h2>
+        <p>Asynchronously checks target email presence across configured services using <code>asyncio</code> and <code>aiohttp</code>.</p>
+        <ul class="clean">
+          <li><strong>Targets:</strong> Imgur, Adobe, Pinterest</li>
+          <li><strong>Graph:</strong> Target &rarr; Associated Service</li>
+          <li><strong>Output:</strong> <code>email_results.html</code></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>2. Photo Metadata Analyzer</h2>
+        <p>Inspects image EXIF tags via <code>Pillow</code> to surface device and capture metadata.</p>
+        <ul class="clean">
+          <li><strong>Fields:</strong> Make, Model, DateTimeOriginal, Software</li>
+          <li><strong>Graph:</strong> Image &rarr; Metadata Nodes</li>
+          <li><strong>Output:</strong> <code>photo_results.html</code></li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h2>3. Graph Visualization</h2>
+        <p>Builds network graphs with <code>NetworkX</code> and renders dark-themed interactive HTML views with <code>PyVis</code>.</p>
+        <ul class="clean">
+          <li><strong>Theme:</strong> <code>#1a1a1a</code> dark canvas</li>
+          <li><strong>Resources:</strong> Remote CDN enabled</li>
+          <li><strong>Format:</strong> Standalone HTML graphs</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="outputs" class="viewer-box">
+      <h2 class="section-title">Interactive Graph Preview</h2>
+      <p class="subtitle" style="margin-bottom: 14px; font-size: 0.92rem;">
+        Switch between generated graph outputs (<code>email_results.html</code> and <code>photo_results.html</code>) once committed to the repository.
+      </p>
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchGraph('email_results.html', this)">email_results.html</button>
+        <button class="tab-btn" onclick="switchGraph('photo_results.html', this)">photo_results.html</button>
+      </div>
+      <iframe id="graphFrame" src="email_results.html" title="OSINT Graph Output"></iframe>
+      <p class="note">
+        Tip: Because GitHub Pages serves static files, run <code>main.py</code> locally in Termux first to generate <code>email_results.html</code> or <code>photo_results.html</code>, then push them if you want live embeds here.
+      </p>
+    </div>
+
+    <div id="usage" class="card" style="margin-bottom: 24px;">
+      <h2>Run in Termux</h2>
+      <p>Install dependencies from <code>requirements.txt</code> and launch the interactive menu:</p>
+      <pre><code>pip install -r requirements.txt
+python main.py</code></pre>
+    </div>
+  </div>
+
+  <script>
+    function switchGraph(fileName, btnElement) {
+      document.getElementById("graphFrame").src = fileName;
+      document.querySelectorAll(".tab-btn").forEach((btn) => btn.classList.remove("active"));
+      btnElement.classList.add("active");
+    }
+  </script>
+</body>
+          </html>
+          
